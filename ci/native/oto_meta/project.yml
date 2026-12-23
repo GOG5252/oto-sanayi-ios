@@ -11,15 +11,6 @@ targets:
     sources:
       - path: Sources
         headerVisibility: public
-    # Meta's signed dynamic xcframeworks (native_plugins.yml downloads them into fb/); compile-time only here,
-    # the app embeds them through oto_meta.gdip.
-    dependencies:
-      - framework: fb/FBSDKCoreKit.xcframework
-        embed: false
-      - framework: fb/FBSDKCoreKit_Basics.xcframework
-        embed: false
-      - framework: fb/FBAEMKit.xcframework
-        embed: false
     settings:
       base:
         PRODUCT_NAME: OtoSanayiMeta
@@ -36,6 +27,14 @@ targets:
         OTHER_LDFLAGS:
           - "-ObjC"
           - "$(inherited)"
+        # Meta's signed dynamic frameworks, one slice per SDK (native_plugins.yml unpacks them into fb/device and
+        # fb/simulator); compile-time only here, the app embeds the xcframeworks through oto_meta.gdip.
+        "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]":
+          - "$(inherited)"
+          - "$(SRCROOT)/../fb/device"
+        "FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]":
+          - "$(inherited)"
+          - "$(SRCROOT)/../fb/simulator"
         HEADER_SEARCH_PATHS:
           - "$(inherited)"
           - "$(SRCROOT)/../../../../godot"

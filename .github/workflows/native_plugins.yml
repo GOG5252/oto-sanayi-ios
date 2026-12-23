@@ -14,6 +14,9 @@ on:
       runner:
         description: "macOS runner label"
         default: "macos-15"
+      only:
+        description: "Build only these module dirs (space-separated, e.g. oto_meta); empty = all"
+        default: ""
 
 env:
   GODOT_TAG: "4.7.2-stable"
@@ -93,10 +96,22 @@ jobs:
             test -n "$X" || { echo "no $K.xcframework in the zip"; find "/tmp/meta/$K" -maxdepth 3; exit 1; }
             cp -R "$X" "$FB/"
             codesign -dv "$FB/$K.xcframework" 2>&1 | grep -E "Authority|TeamIdentifier" | head -2 || true
+            ls "$FB/$K.xcframework"
+            # one folder of .framework slices per SDK, for the module's FRAMEWORK_SEARCH_PATHS
+            for SL in "$FB/$K.xcframework"/ios-*; do
+              case "$SL" in
+                *maccatalyst*) continue ;;
+                *simulator*) D="$FB/simulator" ;;
+                *) D="$FB/device" ;;
+              esac
+              mkdir -p "$D" && cp -R "$SL/$K.framework" "$D/"
+            done
           done
-          ls "$FB"
+          ls "$FB" "$FB/device" "$FB/simulator"
 
       - name: Build the modules
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           set -e
           OUT="$PWD/out/ios/plugins"
@@ -106,14 +121,19 @@ jobs:
                    firebase_crashlytics:GodotxFirebaseCrashlytics firebase_remote_config:GodotxFirebaseRemoteConfig \
                    oto_sanayi_native:OtoSanayiNative oto_meta:OtoSanayiMeta; do
             DIR=${M%%:*}; NAME=${M#*:}
+            if [ -n "$ONLY" ] && ! echo " $ONLY " | grep -q " $DIR "; then continue; fi
             sh "$B" "$PWD/$DIR" "$NAME" "$OUT/$DIR"
             cp "$DIR/$DIR.gdip" "$OUT/$DIR/"
           done
           # the app embeds Meta's own signed frameworks (privacy manifests and signatures stay intact)
-          cp -R oto_meta/fb/*.xcframework "$OUT/oto_meta/"
+          if [ -d "$OUT/oto_meta" ]; then cp -R oto_meta/fb/*.xcframework "$OUT/oto_meta/"; fi
 
       - name: Firebase frameworks and plugin dependency lists
         run: |
+          if [ ! -d out/ios/plugins/firebase_core ]; then
+            echo "Firebase modules not built in this run (only=${{ inputs.only }})"
+            cd out && zip -qry native_plugins.zip ios && exit 0
+          fi
           python3 buildrepo/ci/native/finalize_plugins.py out/ios/plugins godotx/source/ios/firebase_sdk
           # Crashlytics symbol upload tool for the app build (ci/upload-symbols in the build repository)
           cp godotx/source/ios/firebase_sdk/FirebaseCrashlytics/upload-symbols out/ || true
