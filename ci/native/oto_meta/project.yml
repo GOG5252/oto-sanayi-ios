@@ -16,9 +16,8 @@ targets:
         PRODUCT_NAME: OtoSanayiMeta
         PRODUCT_MODULE_NAME: OtoSanayiMeta
         CLANG_ENABLE_MODULES: YES
-        # meta_bridge.swift: the Meta SDK is Swift; the .mm imports the generated header
-        SWIFT_VERSION: "5.0"
-        SWIFT_OBJC_INTERFACE_HEADER_NAME: "OtoSanayiMeta-Swift.h"
+        # Objective-C++ only: the Meta SDK is reached through its Objective-C headers, so the build does not depend
+        # on the Swift version Meta compiled with (its .swiftinterface files need a newer compiler than Xcode 26.3).
         DEFINES_MODULE: YES
         CLANG_CXX_LANGUAGE_STANDARD: "gnu++17"
         CLANG_CXX_LIBRARY: "libc++"

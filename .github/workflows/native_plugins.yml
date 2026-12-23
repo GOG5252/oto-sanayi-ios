@@ -108,6 +108,7 @@ jobs:
             done
           done
           ls "$FB" "$FB/device" "$FB/simulator"
+          ls "$FB/device/FBSDKCoreKit.framework/Headers" | head -20
 
       - name: Build the modules
         env:

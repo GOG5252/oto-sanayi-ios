@@ -1,8 +1,8 @@
 #ifndef OTO_META_H
 #define OTO_META_H
 
-// Oto Sanayi's Meta (Facebook) SDK bridge: app events for Meta ads measurement (meta_bridge.swift does the SDK
-// calls). GDScript side: autoload/meta_sink.gd (MetaSink, owned by Analytics).
+// Oto Sanayi's Meta (Facebook) SDK bridge: app events for Meta ads measurement, through the SDK's Objective-C API
+// (oto_meta.mm). GDScript side: autoload/meta_sink.gd (MetaSink, owned by Analytics).
 
 #include "core/object/class_db.h"
 
