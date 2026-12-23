@@ -78,6 +78,10 @@ extern void uninitialize_godotx_firebase_remote_config_module();
 extern void register_godot_storekit2_types();
 extern void unregister_godot_storekit2_types();
 
+// Plugin: OtoSanayiMeta
+extern void initialize_oto_meta_module();
+extern void uninitialize_oto_meta_module();
+
 // Plugin: OtoSanayiNative
 extern void initialize_oto_sanayi_native_module();
 extern void uninitialize_oto_sanayi_native_module();
@@ -89,6 +93,7 @@ void godot_apple_embedded_plugins_initialize() {
 	initialize_godotx_firebase_crashlytics_module();
 	initialize_godotx_firebase_remote_config_module();
 	register_godot_storekit2_types();
+	initialize_oto_meta_module();
 	initialize_oto_sanayi_native_module();
 }
 
@@ -98,6 +103,7 @@ void godot_apple_embedded_plugins_deinitialize() {
 	uninitialize_godotx_firebase_crashlytics_module();
 	uninitialize_godotx_firebase_remote_config_module();
 	unregister_godot_storekit2_types();
+	uninitialize_oto_meta_module();
 	uninitialize_oto_sanayi_native_module();
 }
 

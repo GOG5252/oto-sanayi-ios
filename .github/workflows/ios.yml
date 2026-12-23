@@ -50,6 +50,9 @@ jobs:
       - name: Put the Godot engine library back (too big for git; official template, checked by SHA-256)
         run: bash ci/restore_godot_lib.sh
 
+      - name: Meta SDK frameworks (Meta's signed originals; see ci/restore_meta_sdk.sh)
+        run: bash ci/restore_meta_sdk.sh
+
       - name: Distribution certificate and App Store profile
         env:
           IOS_DIST_P12: ${{ secrets.IOS_DIST_P12 }}

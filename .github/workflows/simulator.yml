@@ -37,6 +37,7 @@ jobs:
           path: ~/godot-templates
           key: godot-templates-${{ env.GODOT_VERSION }}
       - run: bash ci/restore_godot_lib.sh
+      - run: bash ci/restore_meta_sdk.sh
       # the official template's simulator library may be x86_64 only: then the app is built for x86_64 and the Apple
       # Silicon runner runs it through Rosetta (the same thing Xcode's "Rosetta" simulator destinations do)
       - name: Simulator architecture
