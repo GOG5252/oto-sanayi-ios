@@ -12,7 +12,7 @@ linked=[]
 
 embedded=["FBSDKCoreKit.xcframework", "FBSDKCoreKit_Basics.xcframework", "FBAEMKit.xcframework"]
 
-system=["UIKit.framework", "Foundation.framework", "AdSupport.framework", "AppTrackingTransparency.framework", "StoreKit.framework"]
+system=["UIKit.framework", "Foundation.framework", "AdSupport.framework", "AppTrackingTransparency.framework", "StoreKit.framework", "SafariServices.framework", "AuthenticationServices.framework"]
 
 capabilities=[]
 

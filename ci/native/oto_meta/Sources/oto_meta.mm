@@ -2,6 +2,12 @@
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+// FBSDKCoreKit-Swift.h names these frameworks' protocols; without Clang modules in Objective-C++ they come in by hand.
+#import <SafariServices/SafariServices.h>
+#import <AuthenticationServices/AuthenticationServices.h>
+#import <StoreKit/StoreKit.h>
+#import <AdSupport/AdSupport.h>
+#import <AppTrackingTransparency/AppTrackingTransparency.h>
 #import <FBSDKCoreKit/FBSDKCoreKit.h>
 #if __has_include(<FBSDKCoreKit/FBSDKCoreKit-Swift.h>)
 #import <FBSDKCoreKit/FBSDKCoreKit-Swift.h>
@@ -63,8 +69,11 @@ bool OtoSanayiMeta::start(String p_app_id, String p_client_token, String p_displ
 	s.appID = to_ns(p_app_id);
 	s.clientToken = to_ns(p_client_token);
 	s.displayName = to_ns(p_display_name);
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+	// Deprecated in favour of the Info.plist key, still honoured: the game logs its own fixed event list.
 	s.autoLogAppEventsEnabled = NO;
-	s.advertiserIDCollectionEnabled = YES;
+#pragma clang diagnostic pop
 	[FBSDKApplicationDelegate.sharedInstance application:UIApplication.sharedApplication didFinishLaunchingWithOptions:nil];
 	meta_started = true;
 	[FBSDKAppEvents.shared activateApp];
