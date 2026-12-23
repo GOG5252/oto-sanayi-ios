@@ -1,0 +1,82 @@
+# Smoke test without any Apple account: builds the exported Xcode project for the iOS simulator, starts the game and
+# checks it is still running after 60 s (or -f seconds=N); keeps screenshots. Started by hand (gh workflow run simulator.yml): macOS
+# minutes count tenfold against the private repository's Actions allowance.
+name: iOS simulator smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: "Simulator to boot (regular expression over 'xcrun simctl list devices available')"
+        type: string
+        default: "iPhone 1[6-9] Pro Max"
+      runner:
+        description: "macOS runner (macos-26 = Apple Silicon; macos-15-intel when Apple Silicon capacity is short)"
+        type: string
+        default: macos-26
+      seconds:
+        description: "How long the game runs; screenshots at 20 s, 60 s and at the end"
+        type: string
+        default: "60"
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  simulator:
+    # smoke test: the game starts in the iOS simulator and stays alive for 60 s; a screenshot is kept as an artifact
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot-templates
+          key: godot-templates-${{ env.GODOT_VERSION }}
+      - run: bash ci/restore_godot_lib.sh
+      # the official template's simulator library may be x86_64 only: then the app is built for x86_64 and the Apple
+      # Silicon runner runs it through Rosetta (the same thing Xcode's "Rosetta" simulator destinations do)
+      - name: Simulator architecture
+        run: |
+          ARCHS=$(lipo -archs xcode/OtoSanayi.xcframework/ios-arm64_x86_64-simulator/libgodot.a)
+          echo "engine simulator library: $ARCHS"
+          case " $ARCHS " in
+            *" arm64 "*) echo "SIM_ARCH=arm64" >> "$GITHUB_ENV" ;;
+            *) echo "SIM_ARCH=x86_64" >> "$GITHUB_ENV"
+               [ "$(uname -m)" = arm64 ] && { /usr/bin/pgrep -q oahd || sudo softwareupdate --install-rosetta --agree-to-license; }
+               arch -x86_64 /usr/bin/true && echo "rosetta ok" ;;
+          esac
+      - name: Build for the simulator
+        working-directory: xcode
+        run: |
+          xcodebuild -resolvePackageDependencies -project OtoSanayi.xcodeproj -scheme OtoSanayi
+          xcodebuild build -project OtoSanayi.xcodeproj -scheme OtoSanayi -configuration Debug \
+            -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO ARCHS="$SIM_ARCH" ONLY_ACTIVE_ARCH=NO
+      - name: Run for 60 seconds
+        env:
+          DEVICE_RE: ${{ inputs.device || 'iPhone 1[6-9] Pro Max' }}
+        run: |
+          echo "device: $(xcrun simctl list devices available | grep -E "$DEVICE_RE" | head -1)"
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -name "*.app" -maxdepth 2 | head -1)
+          DEVICE=$(xcrun simctl list devices available | grep -E "$DEVICE_RE" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl install "$DEVICE" "$APP"
+          xcrun simctl launch --stdout="$RUNNER_TEMP/app_stdout.log" --stderr="$RUNNER_TEMP/app_stderr.log" "$DEVICE" com.lerma.otosanayi
+          SECS=${{ inputs.seconds || '60' }}
+          sleep 20; xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/sim_20s.png"
+          sleep 40; xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/sim_60s.png"
+          if [ "$SECS" -gt 60 ]; then sleep $((SECS - 60)); fi
+          xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/sim.png"
+          xcrun simctl spawn "$DEVICE" launchctl list | grep -q com.lerma.otosanayi && echo "still running" || (echo "THE APP IS NOT RUNNING"; exit 1)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-screenshot
+          path: |
+            ${{ runner.temp }}/sim*.png
+            ${{ runner.temp }}/app_stdout.log
+            ${{ runner.temp }}/app_stderr.log

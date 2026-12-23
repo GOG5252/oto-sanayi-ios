@@ -1,0 +1,89 @@
+# One-off: builds godot-sdk-integrations/godot-storekit2 (MIT) for Godot 4.7.2, whose ready-made releases stop at 4.6.2.
+# The zip it uploads is unpacked into the game's res://ios/plugins/ on the Windows machine before the iOS export.
+name: Build the StoreKit 2 plugin for Godot 4.7.2
+
+on:
+  workflow_dispatch:
+
+env:
+  GODOT_TAG: "4.7.2-stable"
+  PLUGIN_REF: "beabb0464072175b59281cab825c9d23761fc237"   # godot-storekit2 HEAD on 2026-10-29
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: godot-sdk-integrations/godot-storekit2
+          ref: ${{ env.PLUGIN_REF }}
+          submodules: true
+          fetch-depth: 1
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Godot sources at the game's engine version
+        run: |
+          cd godot
+          git fetch --depth=1 origin tag "$GODOT_TAG"
+          git switch -d "$GODOT_TAG"
+
+      - name: Adapt the plugin to Godot 4.7 headers
+        # 4.7 moved VARIANT_ENUM_CAST to core/variant/type_info.h, which ref_counted.h no longer pulls in
+        run: |
+          perl -pi -e 'print "#include \"core/variant/type_info.h\"\n" if m{^#include "core/object/ref_counted.h"}' godot-storekit2/godot-storekit2.h
+          grep -n "#include" godot-storekit2/godot-storekit2.h
+
+      # v1.1: transaction id / environment / refund reason / price in every transaction, and transactions from
+      # Transaction.updates and .unfinished are finished (ci/native/storekit2_patch.py in this build repository)
+      - uses: actions/checkout@v4
+        with:
+          path: buildrepo
+
+      - name: Bubble Reef patch (storekit2_patch.py, copied unchanged)
+        run: python3 buildrepo/ci/native/storekit2_patch.py .
+
+      - name: Generate the engine headers the plugin compiles against
+        run: |
+          pip3 install --break-system-packages scons || pip3 install scons
+          cd godot
+          # the upstream script stops scons after 20 s; on a cold runner wait until the generated headers exist
+          scons platform=ios target=template_debug > ../scons.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 120); do
+            if [ "$(find . -name '*.gen.h' | wc -l)" -gt 20 ] && grep -q "core/version_generated.gen.h\|Compiling" ../scons.log; then break; fi
+            sleep 5
+          done
+          sleep 20
+          kill $PID 2>/dev/null || true
+          find . -name '*.gen.h' | wc -l
+
+      # upstream scripts/make_release.sh builds the device slice only; the simulator slice (arm64 + x86_64, matching the
+      # engine's simulator library) keeps the simulator smoke test linking once the plugin is enabled
+      - name: Build the plugin (device + simulator)
+        run: |
+          P=godot-storekit2
+          for CONF in Debug Release; do
+            c=$(echo "$CONF" | tr '[:upper:]' '[:lower:]')
+            xcrun xcodebuild archive -project $P.xcodeproj -scheme $P -configuration $CONF \
+              -destination "generic/platform=iOS" -archivePath "bin/archives/$P.$c.ios"
+            xcrun xcodebuild archive -project $P.xcodeproj -scheme $P -configuration $CONF \
+              -destination "generic/platform=iOS Simulator" -archivePath "bin/archives/$P.$c.sim" \
+              ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO
+            xcrun xcodebuild -create-xcframework \
+              -archive "bin/archives/$P.$c.ios.xcarchive" -library lib$P.a \
+              -archive "bin/archives/$P.$c.sim.xcarchive" -library lib$P.a \
+              -output "bin/$P/$P.$c.xcframework"
+          done
+          touch bin/$P/.gdignore
+          cp $P/$P.gdip bin/$P/
+          find bin/$P -name "*.a" -exec lipo -info {} \;
+          cd bin && zip -qr $P.zip $P
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godot-storekit2-godot-4.7.2
+          path: bin/godot-storekit2.zip

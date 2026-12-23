@@ -1,0 +1,50 @@
+# XcodeGen spec for the OtoSanayiNative static library. Same layout and build settings as the GodotX Firebase
+# modules (MIT, github.com/godot-x/firebase): the Godot sources sit four levels up at <checkout>/godot.
+name: OtoSanayiNative
+options:
+  minimumXcodeGenVersion: 2.34.0
+targets:
+  OtoSanayiNative:
+    type: library.static
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Sources
+        headerVisibility: public
+    settings:
+      base:
+        PRODUCT_NAME: OtoSanayiNative
+        PRODUCT_MODULE_NAME: OtoSanayiNative
+        CLANG_ENABLE_MODULES: YES
+        # v1.2: age_range.swift (Declared Age Range is Swift-only); the .mm imports the generated header
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_INTERFACE_HEADER_NAME: "OtoSanayiNative-Swift.h"
+        DEFINES_MODULE: YES
+        CLANG_CXX_LANGUAGE_STANDARD: "gnu++17"
+        CLANG_CXX_LIBRARY: "libc++"
+        GCC_SYMBOLS_PRIVATE_EXTERN: NO
+        SKIP_INSTALL: NO
+        OTHER_LDFLAGS:
+          - "-ObjC"
+          - "$(inherited)"
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(SRCROOT)/../../../../godot"
+          - "$(SRCROOT)/../../../../godot/platform/ios"
+      configs:
+        Debug:
+          GCC_PREPROCESSOR_DEFINITIONS:
+            - "$(inherited)"
+            - DEBUG=1
+            - PTRCALL_ENABLED=1
+            - TYPED_METHOD_BIND=1
+            - DEBUG_ENABLED=1
+            - DEBUG_MEMORY_ALLOC=1
+            - DISABLE_FORCED_INLINE=1
+            - DISABLE_DEPRECATED=1
+            - DEBUG_METHODS_ENABLED=1
+        Release:
+          GCC_PREPROCESSOR_DEFINITIONS:
+            - "$(inherited)"
+            - PTRCALL_ENABLED=1
+            - TYPED_METHOD_BIND=1

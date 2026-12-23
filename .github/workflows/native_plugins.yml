@@ -1,0 +1,106 @@
+# Builds the v1.1 native iOS plugins for Godot 4.7.2 (gtm/DEV_DURUM.md 3a, 3e, 3h):
+#   firebase_core / firebase_analytics / firebase_crashlytics  GodotX Firebase 3.1.0 (MIT, github.com/godot-x/firebase),
+#                                                             Analytics patched with user properties (ci/native/patch_godotx.py)
+#   firebase_remote_config                                    our module in GodotX style (ci/native/firebase_remote_config)
+#   oto_sanayi_native                                        ATT, AdServices token, alternate icons (ci/native/oto_sanayi_native)
+# The zip it uploads is unpacked into the game's res://ios/plugins/ on the Windows machine before the iOS export.
+name: Build the native plugins (Firebase + OtoSanayiNative) for Godot 4.7.2
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner label"
+        default: "macos-15"
+
+env:
+  GODOT_TAG: "4.7.2-stable"
+  GODOTX_REF: "3.1.0"
+  FIREBASE_VERSION: "12.16.0"
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: buildrepo
+
+      - uses: actions/checkout@v4
+        with:
+          repository: godot-x/firebase
+          ref: ${{ env.GODOTX_REF }}
+          path: godotx
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Tools
+        run: |
+          brew install xcodegen
+          pod --version || sudo gem install cocoapods
+          pip3 install --break-system-packages scons || pip3 install scons
+
+      - name: Godot sources at the game's engine version, generated headers
+        # the plugins compile against the engine headers only; scons is stopped once the generated headers exist
+        run: |
+          cd godotx
+          git clone --depth 1 --branch "$GODOT_TAG" https://github.com/godotengine/godot.git godot
+          cd godot
+          scons platform=ios target=template_release > ../../scons.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 120); do
+            if [ "$(find . -name '*.gen.h' | wc -l)" -gt 20 ] && grep -q "Compiling" ../../scons.log; then break; fi
+            sleep 5
+          done
+          sleep 20
+          kill $PID 2>/dev/null || true
+          find . -name '*.gen.h' | wc -l
+
+      - name: Firebase SDK (Firebase.zip)
+        run: |
+          cd godotx
+          curl -sSL -o /tmp/Firebase.zip "https://github.com/firebase/firebase-ios-sdk/releases/download/$FIREBASE_VERSION/Firebase.zip"
+          unzip -q /tmp/Firebase.zip -d /tmp/fb
+          mkdir -p source/ios/firebase_sdk
+          mv /tmp/fb/Firebase/* source/ios/firebase_sdk/
+          ls source/ios/firebase_sdk
+          ls source/ios/firebase_sdk/FirebaseRemoteConfig
+
+      - name: Our modules and patches
+        run: |
+          cd godotx
+          python3 ../buildrepo/ci/native/patch_godotx.py .
+          cp -R ../buildrepo/ci/native/firebase_remote_config source/ios/
+          sed 's/GodotxFirebaseAnalytics/GodotxFirebaseRemoteConfig/g' source/ios/firebase_analytics/project.yml > source/ios/firebase_remote_config/project.yml
+          cp -R ../buildrepo/ci/native/oto_sanayi_native source/ios/
+
+      - name: Build the modules
+        run: |
+          set -e
+          OUT="$PWD/out/ios/plugins"
+          B="$PWD/buildrepo/ci/native/build_module.sh"
+          cd godotx/source/ios
+          for M in firebase_core:GodotxFirebaseCore firebase_analytics:GodotxFirebaseAnalytics \
+                   firebase_crashlytics:GodotxFirebaseCrashlytics firebase_remote_config:GodotxFirebaseRemoteConfig \
+                   oto_sanayi_native:OtoSanayiNative; do
+            DIR=${M%%:*}; NAME=${M#*:}
+            sh "$B" "$PWD/$DIR" "$NAME" "$OUT/$DIR"
+            cp "$DIR/$DIR.gdip" "$OUT/$DIR/"
+          done
+
+      - name: Firebase frameworks and plugin dependency lists
+        run: |
+          python3 buildrepo/ci/native/finalize_plugins.py out/ios/plugins godotx/source/ios/firebase_sdk
+          # Crashlytics symbol upload tool for the app build (ci/upload-symbols in the build repository)
+          cp godotx/source/ios/firebase_sdk/FirebaseCrashlytics/upload-symbols out/ || true
+          cp godotx/source/ios/firebase_sdk/FirebaseCrashlytics/run out/crashlytics-run || true
+          du -sh out/ios/plugins/*
+          cd out && zip -qry native_plugins.zip ios upload-symbols crashlytics-run 2>/dev/null || zip -qry native_plugins.zip ios
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-plugins-godot-4.7.2
+          path: out/native_plugins.zip

@@ -1,0 +1,3 @@
+/* Localized versions of Info.plist keys (tools/ios/localize_plist.py) */
+"CFBundleDisplayName" = "Oto Sanayi";
+"NSUserTrackingUsageDescription" = "Allowing tracking helps show you more relevant ads. The game works the same either way.";

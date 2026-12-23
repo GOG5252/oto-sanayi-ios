@@ -1,0 +1,21 @@
+[config]
+
+name="OtoSanayiNative"
+binary="OtoSanayiNative.xcframework"
+
+initialization="initialize_oto_sanayi_native_module"
+deinitialization="uninitialize_oto_sanayi_native_module"
+
+[dependencies]
+
+linked=[]
+
+embedded=[]
+
+system=["AppTrackingTransparency.framework", "AdServices.framework", "UIKit.framework", "Foundation.framework", "StoreKit.framework", "UserNotifications.framework"]
+
+capabilities=[]
+
+files=[]
+
+linker_flags=["-ObjC", "-weak_framework", "DeclaredAgeRange"]

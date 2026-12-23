@@ -1,0 +1,4 @@
+OtoSanayi.xcframework/
+*.xcarchive
+build/
+DerivedData/
