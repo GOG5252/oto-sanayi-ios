@@ -1,0 +1,21 @@
+[config]
+
+name="OtoSanayiMeta"
+binary="OtoSanayiMeta.xcframework"
+
+initialization="initialize_oto_meta_module"
+deinitialization="uninitialize_oto_meta_module"
+
+[dependencies]
+
+linked=[]
+
+embedded=["FBSDKCoreKit.xcframework", "FBSDKCoreKit_Basics.xcframework", "FBAEMKit.xcframework"]
+
+system=["UIKit.framework", "Foundation.framework", "AdSupport.framework", "AppTrackingTransparency.framework", "StoreKit.framework"]
+
+capabilities=[]
+
+files=[]
+
+linker_flags=["-ObjC"]

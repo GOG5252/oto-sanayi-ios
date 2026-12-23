@@ -3,6 +3,8 @@
 #                                                             Analytics patched with user properties (ci/native/patch_godotx.py)
 #   firebase_remote_config                                    our module in GodotX style (ci/native/firebase_remote_config)
 #   oto_sanayi_native                                        ATT, AdServices token, alternate icons (ci/native/oto_sanayi_native)
+#   oto_meta                                                 Meta SDK app events (ci/native/oto_meta) + Meta's signed
+#                                                             dynamic FBSDKCoreKit / FBSDKCoreKit_Basics / FBAEMKit
 # The zip it uploads is unpacked into the game's res://ios/plugins/ on the Windows machine before the iOS export.
 name: Build the native plugins (Firebase + OtoSanayiNative) for Godot 4.7.2
 
@@ -17,6 +19,7 @@ env:
   GODOT_TAG: "4.7.2-stable"
   GODOTX_REF: "3.1.0"
   FIREBASE_VERSION: "12.16.0"
+  META_SDK_VERSION: "19.0.1"
 
 jobs:
   build:
@@ -76,6 +79,22 @@ jobs:
           cp -R ../buildrepo/ci/native/firebase_remote_config source/ios/
           sed 's/GodotxFirebaseAnalytics/GodotxFirebaseRemoteConfig/g' source/ios/firebase_analytics/project.yml > source/ios/firebase_remote_config/project.yml
           cp -R ../buildrepo/ci/native/oto_sanayi_native source/ios/
+          cp -R ../buildrepo/ci/native/oto_meta source/ios/
+
+      - name: Meta SDK (signed dynamic xcframeworks from facebook/facebook-ios-sdk releases)
+        run: |
+          set -e
+          FB="$PWD/godotx/source/ios/oto_meta/fb"
+          mkdir -p "$FB" /tmp/meta
+          for K in FBSDKCoreKit FBSDKCoreKit_Basics FBAEMKit; do
+            curl -fsSL -o "/tmp/meta/$K.zip" "https://github.com/facebook/facebook-ios-sdk/releases/download/v$META_SDK_VERSION/$K-Dynamic_XCFramework.zip"
+            rm -rf "/tmp/meta/$K" && unzip -q "/tmp/meta/$K.zip" -d "/tmp/meta/$K"
+            X=$(find "/tmp/meta/$K" -type d -name "$K.xcframework" | head -1)
+            test -n "$X" || { echo "no $K.xcframework in the zip"; find "/tmp/meta/$K" -maxdepth 3; exit 1; }
+            cp -R "$X" "$FB/"
+            codesign -dv "$FB/$K.xcframework" 2>&1 | grep -E "Authority|TeamIdentifier" | head -2 || true
+          done
+          ls "$FB"
 
       - name: Build the modules
         run: |
@@ -85,11 +104,13 @@ jobs:
           cd godotx/source/ios
           for M in firebase_core:GodotxFirebaseCore firebase_analytics:GodotxFirebaseAnalytics \
                    firebase_crashlytics:GodotxFirebaseCrashlytics firebase_remote_config:GodotxFirebaseRemoteConfig \
-                   oto_sanayi_native:OtoSanayiNative; do
+                   oto_sanayi_native:OtoSanayiNative oto_meta:OtoSanayiMeta; do
             DIR=${M%%:*}; NAME=${M#*:}
             sh "$B" "$PWD/$DIR" "$NAME" "$OUT/$DIR"
             cp "$DIR/$DIR.gdip" "$OUT/$DIR/"
           done
+          # the app embeds Meta's own signed frameworks (privacy manifests and signatures stay intact)
+          cp -R oto_meta/fb/*.xcframework "$OUT/oto_meta/"
 
       - name: Firebase frameworks and plugin dependency lists
         run: |

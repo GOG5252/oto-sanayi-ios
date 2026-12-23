@@ -1,3 +1,3 @@
 /* Localized versions of Info.plist keys (tools/ios/localize_plist.py) */
 "CFBundleDisplayName" = "Oto Sanayi";
-"NSUserTrackingUsageDescription" = "İzin verirsen sana daha ilgili reklamlar gösterilir. Oyun her iki durumda da aynı çalışır.";
+"NSUserTrackingUsageDescription" = "İzin verirsen reklamlarımızın işe yarayıp yaramadığını ölçebiliriz, sana da daha ilgili reklamlar gösterilir. Oyun her iki durumda da aynı çalışır.";
