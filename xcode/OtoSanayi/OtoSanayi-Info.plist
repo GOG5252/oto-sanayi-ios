@@ -258,7 +258,7 @@
     <string>3qcr597p9d.skadnetwork</string>
   </dict>
 </array>
-<key>GADApplicationIdentifier</key><string>ca-app-pub-3940256099942544~1458002511</string>
+<key>GADApplicationIdentifier</key><string>ca-app-pub-7552277633138454~7140027217</string>
 
 <key>NSUserTrackingUsageDescription</key><string>Allowing tracking lets us measure our ads and show you more relevant ones. The game works the same either way.</string><key>FirebaseAutomaticScreenReportingEnabled</key><false/><key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_ANALYTICS_STORAGE</key><true/><key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE</key><false/><key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA</key><false/><key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key><false/><key>FirebaseCrashlyticsCollectionEnabled</key><true/><key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>com.lerma.otosanayi</string><key>CFBundleURLSchemes</key><array><string>otosanayi</string></array></dict></array>
 
