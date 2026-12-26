@@ -66,12 +66,16 @@ jobs:
           DEVICE=$(xcrun simctl list devices available | grep -E "$DEVICE_RE" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           xcrun simctl boot "$DEVICE"
           xcrun simctl install "$DEVICE" "$APP"
+          export SIMCTL_CHILD_OTO_SMOKE_TEST=1
           xcrun simctl launch --stdout="$RUNNER_TEMP/app_stdout.log" --stderr="$RUNNER_TEMP/app_stderr.log" "$DEVICE" com.lerma.otosanayi
           SECS=${{ inputs.seconds || '60' }}
           sleep 20; xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/sim_20s.png"
           sleep 40; xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/sim_60s.png"
           if [ "$SECS" -gt 60 ]; then sleep $((SECS - 60)); fi
           xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/sim.png"
+          # Godot writes to the unified log on iOS, not to stdout
+          xcrun simctl spawn "$DEVICE" log show --last 6m --info --style compact --predicate 'process == "OtoSanayi"' > "$RUNNER_TEMP/app_oslog.log" || true
+          grep -E "IAP:|Ads:|SCRIPT ERROR" "$RUNNER_TEMP/app_oslog.log" | head -40 || true
           xcrun simctl spawn "$DEVICE" launchctl list | grep -q com.lerma.otosanayi && echo "still running" || (echo "THE APP IS NOT RUNNING"; exit 1)
       - uses: actions/upload-artifact@v4
         if: always()
@@ -81,3 +85,4 @@ jobs:
             ${{ runner.temp }}/sim*.png
             ${{ runner.temp }}/app_stdout.log
             ${{ runner.temp }}/app_stderr.log
+            ${{ runner.temp }}/app_oslog.log
