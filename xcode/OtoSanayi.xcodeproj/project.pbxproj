@@ -584,7 +584,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Oto Sanayi Simülasyonu";
 				PRODUCT_NAME = "OtoSanayi";
 				EXECUTABLE_NAME = "OtoSanayi";
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				CURRENT_PROJECT_VERSION = 1;
 				PROVISIONING_PROFILE = "";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -621,7 +621,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Oto Sanayi Simülasyonu";
 				PRODUCT_NAME = "OtoSanayi";
 				EXECUTABLE_NAME = "OtoSanayi";
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				CURRENT_PROJECT_VERSION = 1;
 				PROVISIONING_PROFILE = "";
 				PROVISIONING_PROFILE_SPECIFIER = "";
